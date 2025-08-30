@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Browser Security Tool</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      text-align: center;
+      padding: 50px;
+    }
+    h1 {
+      color: #333;
+    }
+    form {
+      margin-top: 20px;
+    }
+    input[type="text"] {
+      width: 300px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+    #result {
+      margin-top: 30px;
+      font-size: 18px;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+  <h1>🔒 Browser Security Tool</h1>
+  <p>Enter a URL to check if it’s safe:</p>
+  <form id="checkForm">
+    <input type="text" name="url" placeholder="https://example.com" required>
+    <button type="submit">Check</button>
+  </form>
+
+  <div id="result"></div>
+
+  <script>
+const form = document.getElementById("checkForm");
+const resultDiv = document.getElementById("result");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const formData = new FormData(form);
+  resultDiv.innerHTML = `<p>Checking URL...</p>`;
+
+  try {
+    const response = await fetch("/check_url", {
+      method: "POST",
+      body: formData
+    });
+    const data = await response.json();
+
+    if (data.error) {
+      resultDiv.innerHTML = `<p style="color:red;">Error: ${data.error}</p>`;
+      return;
+    }
+
+    // Show the stats
+    resultDiv.innerHTML = `
+      <p><strong>Harmless:</strong> ${data.harmless}</p>
+      <p><strong>Malicious:</strong> ${data.malicious}</p>
+      <p><strong>Suspicious:</strong> ${data.suspicious}</p>
+      <p><strong>Undetected:</strong> ${data.undetected}</p>
+      <p style="font-weight:bold; color:${data.safe ? 'green' : 'red'};">
+        ${data.safe ? '✅ URL is safe! Redirecting...' : '⚠️ URL may be malicious!'}
+      </p>
+    `;
+
+    // If safe, redirect after 3 seconds
+    if (data.safe && data.redirect_url) {
+      setTimeout(() => {
+        window.location.href = data.redirect_url;
+      }, 3000);
+    }
+
+  } catch (err) {
+    resultDiv.innerHTML = `<p style="color:red;">Error: ${err.message}</p>`;
+  }
+});
+</script>
+
+</body>
+</html>
